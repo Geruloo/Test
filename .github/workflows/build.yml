@@ -1,0 +1,29 @@
+name: Build iPhone app
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project CleanSound.xcodeproj -scheme CleanSound -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | xcbeautify
+      - name: Pack
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CleanSound.app Payload/
+          zip -qr CleanSound.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CleanSound
+          path: CleanSound.ipa

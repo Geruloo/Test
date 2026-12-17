@@ -1,0 +1,25 @@
+workflows:
+  clean-sound:
+    name: Clean Sound iPhone app
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: 27.2
+    scripts:
+      - name: Project
+        script: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build
+        script: |
+          set -e
+          xcodebuild -project CleanSound.xcodeproj -scheme CleanSound -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Pack
+        script: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CleanSound.app Payload/
+          zip -qr CleanSound.ipa Payload
+    artifacts:
+      - CleanSound.ipa
